@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简谐振动演示与测量</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .main-content {
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+        }
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .right-panel {
+            width: 380px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .canvas-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            position: relative;
+        }
+        #mainCanvas {
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            background: linear-gradient(to bottom, #e9ecef 0%, #f8f9fa 100%);
+            display: block;
+            width: 100%;
+        }
+        .waveform-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        #waveformCanvas {
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            background: white;
+            display: block;
+            width: 100%;
+            height: 150px;
+        }
+        .energy-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        #energyCanvas {
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            background: white;
+            display: block;
+            width: 100%;
+            height: 100px;
+        }
+        .control-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        .control-panel h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        .control-group {
+            margin-bottom: 12px;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #495057;
+            font-size: 13px;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+            margin-bottom: 5px;
+        }
+        .control-group .value-display {
+            text-align: right;
+            color: #667eea;
+            font-weight: 700;
+            font-size: 14px;
+        }
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .mode-btn {
+            flex: 1;
+            min-width: 100px;
+            padding: 8px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-size: 13px;
+        }
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        .vibration-mode {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .vib-mode-btn {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-size: 12px;
+        }
+        .vib-mode-btn.active {
+            background: #28a745;
+            color: white;
+            border-color: #28a745;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        .action-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-start {
+            background: #28a745;
+            color: white;
+        }
+        .btn-start:hover {
+            background: #218838;
+        }
+        .btn-stop {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-stop:hover {
+            background: #c82333;
+        }
+        .btn-reset {
+            background: #ffc107;
+            color: #212529;
+        }
+        .btn-reset:hover {
+            background: #e0a800;
+        }
+        .data-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        .data-panel h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        .data-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            background: white;
+            border-radius: 6px;
+            margin-bottom: 6px;
+        }
+        .data-label {
+            font-weight: 600;
+            color: #495057;
+            font-size: 13px;
+        }
+        .data-value {
+            color: #667eea;
+            font-weight: 700;
+            font-size: 13px;
+        }
+        .practice-panel {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            padding: 15px;
+            display: none;
+        }
+        .practice-panel h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+        .practice-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ffc107;
+            border-radius: 6px;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        .check-btn {
+            width: 100%;
+            padding: 10px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .result-text {
+            margin-top: 10px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .ruler {
+            position: absolute;
+            left: 20px;
+            top: 15px;
+            width: 30px;
+            height: calc(100% - 30px);
+            background: white;
+            border: 1px solid #333;
+            font-size: 10px;
+            z-index: 10;
+        }
+        .save-btn {
+            width: 100%;
+            padding: 10px;
+            background: #17a2b8;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .save-btn:hover {
+            background: #138496;
+        }
+        .section-divider {
+            border-top: 2px dashed #dee2e6;
+            margin: 15px 0;
+        }
+        .resonance-indicator {
+            padding: 10px;
+            background: linear-gradient(90deg, #28a745, #ffc107, #dc3545);
+            border-radius: 6px;
+            text-align: center;
+            color: white;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔬 简谐振动演示与测量</h1>
+            <p>阻尼振动 · 受迫振动 · 共振 · 耦合振动 · 拍频现象</p>
+        </div>
+        <div class="main-content">
+            <div class="left-panel">
+                <div class="canvas-container">
+                    <div class="ruler" id="ruler"></div>
+                    <canvas id="mainCanvas" width="700" height="400"></canvas>
+                </div>
+                <div class="waveform-container">
+                    <h3 style="color: #667eea; margin-bottom: 10px;">振动波形图</h3>
+                    <canvas id="waveformCanvas" width="700" height="150"></canvas>
+                </div>
+                <div class="energy-container">
+                    <h3 style="color: #667eea; margin-bottom: 10px;">能量转化图</h3>
+                    <canvas id="energyCanvas" width="700" height="100"></canvas>
+                </div>
+            </div>
+            <div class="right-panel">
+                <div class="control-panel">
+                    <h3>🎮 控制面板</h3>
+                    <div class="mode-selector">
+                        <button class="mode-btn active" id="freeMode">自由探索</button>
+                        <button class="mode-btn" id="practiceMode">读数练习</button>
+                    </div>
+                    <div class="vibration-mode">
+                        <button class="vib-mode-btn active" id="singleMode">单振子</button>
+                        <button class="vib-mode-btn" id="coupledMode">耦合双振子</button>
+                    </div>
+                    <div class="vibration-mode">
+                        <button class="vib-mode-btn active" id="freeVibMode">自由振动</button>
+                        <button class="vib-mode-btn" id="forcedVibMode">受迫振动</button>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>劲度系数 k₁ (N/m)</label>
+                        <input type="range" id="k1Slider" min="10" max="100" value="50" step="1">
+                        <div class="value-display" id="k1Value">50 N/m</div>
+                    </div>
+                    <div class="control-group" id="k2Group" style="display: none;">
+                        <label>耦合劲度系数 k₂ (N/m)</label>
+                        <input type="range" id="k2Slider" min="1" max="30" value="5" step="1">
+                        <div class="value-display" id="k2Value">5 N/m</div>
+                    </div>
+                    <div class="control-group">
+                        <label>重物质量 m (kg)</label>
+                        <input type="range" id="massSlider" min="0.5" max="5" value="1" step="0.1">
+                        <div class="value-display" id="massValue">1.0 kg</div>
+                    </div>
+                    <div class="control-group">
+                        <label>阻尼系数 γ</label>
+                        <input type="range" id="dampingSlider" min="0" max="2" value="0.1" step="0.01">
+                        <div class="value-display" id="dampingValue">0.10</div>
+                    </div>
+                    <div class="control-group" id="driveGroup" style="display: none;">
+                        <label>驱动力频率 f_d (Hz)</label>
+                        <input type="range" id="driveFreqSlider" min="0.1" max="5" value="1" step="0.05">
+                        <div class="value-display" id="driveFreqValue">1.00 Hz</div>
+                    </div>
+                    <div class="control-group" id="driveAmpGroup" style="display: none;">
+                        <label>驱动力振幅 A_d</label>
+                        <input type="range" id="driveAmpSlider" min="0" max="1" value="0.2" step="0.01">
+                        <div class="value-display" id="driveAmpValue">0.20</div>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="action-btn btn-start" id="startBtn">开始</button>
+                        <button class="action-btn btn-stop" id="stopBtn">暂停</button>
+                        <button class="action-btn btn-reset" id="resetBtn">重置</button>
+                    </div>
+                    <button class="save-btn" id="saveBtn">💾 保存参数</button>
+                    
+                    <div id="resonanceIndicator" class="resonance-indicator" style="display: none;">
+                        共振状态监测
+                    </div>
+                </div>
+                
+                <div class="data-panel">
+                    <h3>📊 实时数据</h3>
+                    <div class="data-item">
+                        <span class="data-label">固有频率 f₀</span>
+                        <span class="data-value" id="natFreqValue">0.00 Hz</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">周期 T</span>
+                        <span class="data-value" id="periodValue">0.00 s</span>
+                    </div>
+                    <div class="data-item" id="beatItem" style="display: none;">
+                        <span class="data-label">拍频 f_beat</span>
+                        <span class="data-value" id="beatValue">0.00 Hz</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">位移 x₁</span>
+                        <span class="data-value" id="displacement1Value">0.00 m</span>
+                    </div>
+                    <div class="data-item" id="x2Item" style="display: none;">
+                        <span class="data-label">位移 x₂</span>
+                        <span class="data-value" id="displacement2Value">0.00 m</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">动能 E_k</span>
+                        <span class="data-value" id="kineticValue">0.00 J</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">势能 E_p</span>
+                        <span class="data-value" id="potentialValue">0.00 J</span>
+                    </div>
+                    <div class="data-item">
+                        <span class="data-label">总能量 E</span>
+                        <span class="data-value" id="totalValue">0.00 J</span>
+                    </div>
+                </div>
+                
+                <div class="practice-panel" id="practicePanel">
+                    <h3>📝 读数练习</h3>
+                    <p style="margin-bottom: 10px; color: #856404;">请读取标尺上的振幅值（单位：cm）：</p>
+                    <input type="number" class="practice-input" id="amplitudeInput" placeholder="输入振幅值" step="0.1">
+                    <button class="check-btn" id="checkBtn">检查答案</button>
+                    <div class="result-text" id="resultText"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const mainCanvas = document.getElementById('mainCanvas');
+        const mainCtx = mainCanvas.getContext('2d');
+        const waveformCanvas = document.getElementById('waveformCanvas');
+        const waveformCtx = waveformCanvas.getContext('2d');
+        const energyCanvas = document.getElementById('energyCanvas');
+        const energyCtx = energyCanvas.getContext('2d');
+        
+        let k1 = 50;
+        let k2 = 5;
+        let mass = 1;
+        let damping = 0.1;
+        let driveFreq = 1;
+        let driveAmp = 0.2;
+        
+        let position1 = 0;
+        let velocity1 = 0;
+        let position2 = 0;
+        let velocity2 = 0;
+        let time = 0;
+        let isRunning = false;
+        let maxDisplacement = 0;
+        let waveformData1 = [];
+        let waveformData2 = [];
+        let animationId = null;
+        let isPracticeMode = false;
+        let isCoupledMode = false;
+        let isForcedMode = false;
+        
+        const equilibriumY1 = 150;
+        const equilibriumY2 = 300;
+        const scale = 50;
+        
+        function init() {
+            loadParameters();
+            setupEventListeners();
+            drawRuler();
+            updatePhysicsDisplay();
+            draw();
+        }
+        
+        async function loadParameters() {
+            try {
+                const response = await fetch('/api/parameters');
+                const params = await response.json();
+                if (params.k1 !== undefined) {
+                    k1 = params.k1;
+                    k2 = params.k2 || 5;
+                    mass = params.mass;
+                    damping = params.damping || 0.1;
+                    driveFreq = params.driveFreq || 1;
+                    driveAmp = params.driveAmp || 0.2;
+                } else {
+                    k1 = params.k;
+                    mass = params.mass;
+                }
+                updateSliders();
+                updatePhysicsDisplay();
+            } catch (e) {
+                console.log('使用默认参数');
+            }
+        }
+        
+        function updateSliders() {
+            document.getElementById('k1Slider').value = k1;
+            document.getElementById('k2Slider').value = k2;
+            document.getElementById('massSlider').value = mass;
+            document.getElementById('dampingSlider').value = damping;
+            document.getElementById('driveFreqSlider').value = driveFreq;
+            document.getElementById('driveAmpSlider').value = driveAmp;
+            
+            document.getElementById('k1Value').textContent = k1 + ' N/m';
+            document.getElementById('k2Value').textContent = k2 + ' N/m';
+            document.getElementById('massValue').textContent = mass.toFixed(1) + ' kg';
+            document.getElementById('dampingValue').textContent = damping.toFixed(2);
+            document.getElementById('driveFreqValue').textContent = driveFreq.toFixed(2) + ' Hz';
+            document.getElementById('driveAmpValue').textContent = driveAmp.toFixed(2);
+        }
+        
+        async function saveParameters() {
+            try {
+                await fetch('/api/parameters', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ k1, k2, mass, damping, driveFreq, driveAmp })
+                });
+                alert('参数已保存！');
+            } catch (e) {
+                alert('保存失败');
+            }
+        }
+        
+        let lastDamping = 0.1;
+        const MAX_AMPLITUDE = 2.0;
+        
+        function clamp(value, min, max) {
+            return Math.min(Math.max(value, min), max);
+        }
+        
+        function setupEventListeners() {
+            document.getElementById('k1Slider').addEventListener('input', (e) => {
+                k1 = parseFloat(e.target.value);
+                document.getElementById('k1Value').textContent = k1 + ' N/m';
+                updatePhysicsDisplay();
+                if (!isRunning) draw();
+            });
+            
+            document.getElementById('k2Slider').addEventListener('input', (e) => {
+                k2 = parseFloat(e.target.value);
+                document.getElementById('k2Value').textContent = k2 + ' N/m';
+                updatePhysicsDisplay();
+                if (!isRunning) draw();
+            });
+            
+            document.getElementById('massSlider').addEventListener('input', (e) => {
+                mass = parseFloat(e.target.value);
+                document.getElementById('massValue').textContent = mass.toFixed(1) + ' kg';
+                updatePhysicsDisplay();
+                if (!isRunning) draw();
+            });
+            
+            document.getElementById('dampingSlider').addEventListener('input', (e) => {
+                const newDamping = parseFloat(e.target.value);
+                if (lastDamping === 0 && newDamping > 0) {
+                    const currentEnergy = 0.5 * k1 * position1 * position1 + 0.5 * mass * velocity1 * velocity1;
+                    const targetEnergy = Math.min(currentEnergy, 0.5 * k1 * MAX_AMPLITUDE * MAX_AMPLITUDE);
+                    const scaleFactor = Math.sqrt(targetEnergy / Math.max(currentEnergy, 0.001));
+                    position1 *= scaleFactor;
+                    velocity1 *= scaleFactor;
+                    if (isCoupledMode) {
+                        position2 *= scaleFactor;
+                        velocity2 *= scaleFactor;
+                    }
+                }
+                damping = newDamping;
+                lastDamping = damping;
+                document.getElementById('dampingValue').textContent = damping.toFixed(2);
+                updatePhysicsDisplay();
+            });
+            
+            document.getElementById('driveFreqSlider').addEventListener('input', (e) => {
+                driveFreq = parseFloat(e.target.value);
+                document.getElementById('driveFreqValue').textContent = driveFreq.toFixed(2) + ' Hz';
+                updatePhysicsDisplay();
+            });
+            
+            document.getElementById('driveAmpSlider').addEventListener('input', (e) => {
+                driveAmp = parseFloat(e.target.value);
+                document.getElementById('driveAmpValue').textContent = driveAmp.toFixed(2);
+            });
+            
+            document.getElementById('startBtn').addEventListener('click', startSimulation);
+            document.getElementById('stopBtn').addEventListener('click', stopSimulation);
+            document.getElementById('resetBtn').addEventListener('click', resetSimulation);
+            document.getElementById('saveBtn').addEventListener('click', saveParameters);
+            
+            document.getElementById('freeMode').addEventListener('click', () => setMode(false));
+            document.getElementById('practiceMode').addEventListener('click', () => setMode(true));
+            
+            document.getElementById('singleMode').addEventListener('click', () => setCoupledMode(false));
+            document.getElementById('coupledMode').addEventListener('click', () => setCoupledMode(true));
+            
+            document.getElementById('freeVibMode').addEventListener('click', () => setForcedMode(false));
+            document.getElementById('forcedVibMode').addEventListener('click', () => setForcedMode(true));
+            
+            document.getElementById('checkBtn').addEventListener('click', checkAnswer);
+            
+            mainCanvas.addEventListener('click', (e) => {
+                if (!isRunning) {
+                    const rect = mainCanvas.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    
+                    if (isCoupledMode) {
+                        if (y < 225) {
+                            position1 = (y - equilibriumY1) / scale;
+                        } else {
+                            position2 = (y - equilibriumY2) / scale;
+                        }
+                    } else {
+                        position1 = (y - equilibriumY1) / scale;
+                    }
+                    maxDisplacement = Math.max(Math.abs(position1), Math.abs(position2));
+                    draw();
+                }
+            });
+        }
+        
+        function setMode(practice) {
+            isPracticeMode = practice;
+            document.getElementById('freeMode').classList.toggle('active', !practice);
+            document.getElementById('practiceMode').classList.toggle('active', practice);
+            document.getElementById('practicePanel').style.display = practice ? 'block' : 'none';
+        }
+        
+        function setCoupledMode(coupled) {
+            isCoupledMode = coupled;
+            document.getElementById('singleMode').classList.toggle('active', !coupled);
+            document.getElementById('coupledMode').classList.toggle('active', coupled);
+            document.getElementById('k2Group').style.display = coupled ? 'block' : 'none';
+            document.getElementById('x2Item').style.display = coupled ? 'block' : 'none';
+            document.getElementById('beatItem').style.display = coupled ? 'block' : 'none';
+            resetSimulation();
+        }
+        
+        function setForcedMode(forced) {
+            isForcedMode = forced;
+            document.getElementById('freeVibMode').classList.toggle('active', !forced);
+            document.getElementById('forcedVibMode').classList.toggle('active', forced);
+            document.getElementById('driveGroup').style.display = forced ? 'block' : 'none';
+            document.getElementById('driveAmpGroup').style.display = forced ? 'block' : 'none';
+            document.getElementById('resonanceIndicator').style.display = forced ? 'block' : 'none';
+            updatePhysicsDisplay();
+        }
+        
+        function checkAnswer() {
+            const userAnswer = parseFloat(document.getElementById('amplitudeInput').value);
+            const correctAnswer = (maxDisplacement * 100).toFixed(1);
+            const resultText = document.getElementById('resultText');
+            
+            if (Math.abs(userAnswer - parseFloat(correctAnswer)) < 0.5) {
+                resultText.style.color = '#28a745';
+                resultText.textContent = '✅ 正确！振幅约为 ' + correctAnswer + ' cm';
+            } else {
+                resultText.style.color = '#dc3545';
+                resultText.textContent = '❌ 错误！正确答案约为 ' + correctAnswer + ' cm';
+            }
+        }
+        
+        function updatePhysicsDisplay() {
+            const natFreq = Math.sqrt(k1 / mass) / (2 * Math.PI);
+            const T = 1 / natFreq;
+            
+            document.getElementById('natFreqValue').textContent = natFreq.toFixed(3) + ' Hz';
+            document.getElementById('periodValue').textContent = T.toFixed(3) + ' s';
+            document.getElementById('displacement1Value').textContent = (position1 * 100).toFixed(2) + ' cm';
+            document.getElementById('displacement2Value').textContent = (position2 * 100).toFixed(2) + ' cm';
+            
+            if (isCoupledMode) {
+                const omega1 = Math.sqrt(k1 / mass);
+                const omega2 = Math.sqrt((k1 + 2 * k2) / mass);
+                const beatFreq = Math.abs(omega2 - omega1) / (2 * Math.PI);
+                document.getElementById('beatValue').textContent = beatFreq.toFixed(3) + ' Hz';
+            }
+            
+            const Ek = 0.5 * mass * velocity1 * velocity1 + (isCoupledMode ? 0.5 * mass * velocity2 * velocity2 : 0);
+            const Ep = 0.5 * k1 * position1 * position1 + (isCoupledMode ? 0.5 * k1 * position2 * position2 + 0.5 * k2 * (position2 - position1) * (position2 - position1) : 0);
+            const Etotal = Ek + Ep;
+            
+            document.getElementById('kineticValue').textContent = Ek.toFixed(3) + ' J';
+            document.getElementById('potentialValue').textContent = Ep.toFixed(3) + ' J';
+            document.getElementById('totalValue').textContent = Etotal.toFixed(3) + ' J';
+            
+            if (isForcedMode) {
+                const diff = Math.abs(driveFreq - natFreq);
+                const indicator = document.getElementById('resonanceIndicator');
+                if (diff < 0.05) {
+                    indicator.textContent = '🎉 共振！驱动力频率接近固有频率！';
+                    indicator.style.background = 'linear-gradient(90deg, #28a745, #20c997)';
+                } else if (diff < 0.2) {
+                    indicator.textContent = '📈 接近共振区域';
+                    indicator.style.background = 'linear-gradient(90deg, #ffc107, #fd7e14)';
+                } else {
+                    indicator.textContent = '远离共振区域';
+                    indicator.style.background = 'linear-gradient(90deg, #6c757d, #495057)';
+                }
+            }
+        }
+        
+        function drawRuler() {
+            const ruler = document.getElementById('ruler');
+            let rulerHTML = '';
+            for (let i = 0; i <= 8; i++) {
+                const y = i * 50;
+                rulerHTML += '<div style="position:absolute; left:25px; top:' + (y - 5) + 'px;">' + (i - 4) * 2 + '</div>';
+                rulerHTML += '<div style="position:absolute; left:0; top:' + y + 'px; width:30px; height:1px; background:#333;"></div>';
+            }
+            ruler.innerHTML = rulerHTML;
+        }
+        
+        function drawSpring(x1, y1, x2, y2, coils, color) {
+            mainCtx.beginPath();
+            mainCtx.moveTo(x1, y1);
+            
+            const length = Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+            const segmentLength = length / (coils * 2);
+            const amplitude = 12;
+            
+            for (let i = 0; i < coils * 2; i++) {
+                const t = (i + 1) / (coils * 2);
+                const x = x1 + (x2 - x1) * t;
+                const y = y1 + (y2 - y1) * t;
+                const offset = (i % 2 === 0 ? amplitude : -amplitude);
+                mainCtx.lineTo(x + offset, y);
+            }
+            
+            mainCtx.strokeStyle = color;
+            mainCtx.lineWidth = 3;
+            mainCtx.stroke();
+        }
+        
+        function draw() {
+            mainCtx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+            
+            const anchorX1 = 200;
+            const anchorX2 = 500;
+            const anchorY = 20;
+            const massY1 = equilibriumY1 + position1 * scale;
+            const massY2 = equilibriumY2 + position2 * scale;
+            
+            mainCtx.beginPath();
+            mainCtx.moveTo(anchorX1 - 40, anchorY);
+            mainCtx.lineTo(anchorX1 + 40, anchorY);
+            mainCtx.strokeStyle = '#333';
+            mainCtx.lineWidth = 4;
+            mainCtx.stroke();
+            
+            drawSpring(anchorX1, anchorY + 5, anchorX1, massY1 - 25, 10, '#666');
+            
+            mainCtx.beginPath();
+            mainCtx.arc(anchorX1, massY1, 25, 0, Math.PI * 2);
+            mainCtx.fillStyle = '#e74c3c';
+            mainCtx.fill();
+            mainCtx.strokeStyle = '#c0392b';
+            mainCtx.lineWidth = 3;
+            mainCtx.stroke();
+            
+            mainCtx.fillStyle = '#fff';
+            mainCtx.font = 'bold 14px Arial';
+            mainCtx.textAlign = 'center';
+            mainCtx.fillText('m₁', anchorX1, massY1 + 5);
+            
+            mainCtx.beginPath();
+            mainCtx.moveTo(100, equilibriumY1);
+            mainCtx.lineTo(300, equilibriumY1);
+            mainCtx.strokeStyle = '#95a5a6';
+            mainCtx.lineWidth = 1;
+            mainCtx.setLineDash([5, 5]);
+            mainCtx.stroke();
+            mainCtx.setLineDash([]);
+            
+            mainCtx.fillStyle = '#7f8c8d';
+            mainCtx.font = '12px Microsoft YaHei';
+            mainCtx.textAlign = 'left';
+            mainCtx.fillText('平衡位置 m₁', 310, equilibriumY1 + 5);
+            
+            if (isCoupledMode) {
+                mainCtx.beginPath();
+                mainCtx.moveTo(anchorX2 - 40, anchorY);
+                mainCtx.lineTo(anchorX2 + 40, anchorY);
+                mainCtx.strokeStyle = '#333';
+                mainCtx.lineWidth = 4;
+                mainCtx.stroke();
+                
+                drawSpring(anchorX2, anchorY + 5, anchorX2, massY2 - 25, 10, '#666');
+                
+                drawSpring(anchorX1, massY1, anchorX2, massY2, 6, '#9b59b6');
+                
+                mainCtx.beginPath();
+                mainCtx.arc(anchorX2, massY2, 25, 0, Math.PI * 2);
+                mainCtx.fillStyle = '#3498db';
+                mainCtx.fill();
+                mainCtx.strokeStyle = '#2980b9';
+                mainCtx.lineWidth = 3;
+                mainCtx.stroke();
+                
+                mainCtx.fillStyle = '#fff';
+                mainCtx.font = 'bold 14px Arial';
+                mainCtx.textAlign = 'center';
+                mainCtx.fillText('m₂', anchorX2, massY2 + 5);
+                
+                mainCtx.beginPath();
+                mainCtx.moveTo(400, equilibriumY2);
+                mainCtx.lineTo(600, equilibriumY2);
+                mainCtx.strokeStyle = '#95a5a6';
+                mainCtx.lineWidth = 1;
+                mainCtx.setLineDash([5, 5]);
+                mainCtx.stroke();
+                mainCtx.setLineDash([]);
+                
+                mainCtx.fillStyle = '#7f8c8d';
+                mainCtx.font = '12px Microsoft YaHei';
+                mainCtx.textAlign = 'left';
+                mainCtx.fillText('平衡位置 m₂', 610, equilibriumY2 + 5);
+            }
+            
+            if (isForcedMode) {
+                const driveY = 20 + Math.sin(time * driveFreq * 2 * Math.PI) * 10;
+                mainCtx.beginPath();
+                mainCtx.arc(anchorX1, driveY, 8, 0, Math.PI * 2);
+                mainCtx.fillStyle = '#f39c12';
+                mainCtx.fill();
+                
+                drawSpring(anchorX1, driveY + 8, anchorX1, massY1 - 25, 10, '#e67e22');
+            }
+            
+            drawWaveform();
+            drawEnergyBars();
+        }
+        
+        function interpolateWaveform(data, canvasWidth, interpolationsPerSegment) {
+            if (data.length < 2) return [];
+            
+            const result = [];
+            for (let i = 0; i < data.length - 1; i++) {
+                for (let j = 0; j < interpolationsPerSegment; j++) {
+                    const t = j / interpolationsPerSegment;
+                    const interpolated = data[i] * (1 - t) + data[i + 1] * t;
+                    result.push(interpolated);
+                }
+            }
+            result.push(data[data.length - 1]);
+            return result;
+        }
+        
+        function drawWaveform() {
+            waveformCtx.clearRect(0, 0, waveformCanvas.width, waveformCanvas.height);
+            
+            waveformCtx.beginPath();
+            waveformCtx.moveTo(0, waveformCanvas.height / 2);
+            waveformCtx.lineTo(waveformCanvas.width, waveformCanvas.height / 2);
+            waveformCtx.strokeStyle = '#ccc';
+            waveformCtx.lineWidth = 1;
+            waveformCtx.stroke();
+            
+            const interpolationsPerSegment = Math.max(1, Math.ceil(waveformCanvas.width / Math.max(waveformData1.length, 1) * 2));
+            
+            if (waveformData1.length > 1) {
+                const interpolatedData = interpolateWaveform(waveformData1, waveformCanvas.width, interpolationsPerSegment);
+                waveformCtx.beginPath();
+                waveformCtx.strokeStyle = '#e74c3c';
+                waveformCtx.lineWidth = 2;
+                
+                for (let i = 0; i < interpolatedData.length; i++) {
+                    const x = (i / interpolatedData.length) * waveformCanvas.width;
+                    const y = waveformCanvas.height / 2 - interpolatedData[i] * scale * 0.4;
+                    
+                    if (i === 0) {
+                        waveformCtx.moveTo(x, y);
+                    } else {
+                        waveformCtx.lineTo(x, y);
+                    }
+                }
+                waveformCtx.stroke();
+            }
+            
+            if (isCoupledMode && waveformData2.length > 1) {
+                const interpolatedData = interpolateWaveform(waveformData2, waveformCanvas.width, interpolationsPerSegment);
+                waveformCtx.beginPath();
+                waveformCtx.strokeStyle = '#3498db';
+                waveformCtx.lineWidth = 2;
+                
+                for (let i = 0; i < interpolatedData.length; i++) {
+                    const x = (i / interpolatedData.length) * waveformCanvas.width;
+                    const y = waveformCanvas.height / 2 - interpolatedData[i] * scale * 0.4;
+                    
+                    if (i === 0) {
+                        waveformCtx.moveTo(x, y);
+                    } else {
+                        waveformCtx.lineTo(x, y);
+                    }
+                }
+                waveformCtx.stroke();
+            }
+            
+            waveformCtx.fillStyle = '#e74c3c';
+            waveformCtx.fillRect(10, 10, 15, 10);
+            waveformCtx.fillStyle = '#333';
+            waveformCtx.font = '12px Arial';
+            waveformCtx.fillText('m₁', 30, 19);
+            
+            if (isCoupledMode) {
+                waveformCtx.fillStyle = '#3498db';
+                waveformCtx.fillRect(60, 10, 15, 10);
+                waveformCtx.fillStyle = '#333';
+                waveformCtx.fillText('m₂', 80, 19);
+            }
+        }
+        
+        function drawEnergyBars() {
+            energyCtx.clearRect(0, 0, energyCanvas.width, energyCanvas.height);
+            
+            const Ek = 0.5 * mass * velocity1 * velocity1 + (isCoupledMode ? 0.5 * mass * velocity2 * velocity2 : 0);
+            const Ep = 0.5 * k1 * position1 * position1 + (isCoupledMode ? 0.5 * k1 * position2 * position2 + 0.5 * k2 * (position2 - position1) * (position2 - position1) : 0);
+            const Etotal = Ek + Ep;
+            
+            const maxEnergy = Math.max(Etotal, 10);
+            const barHeight = 30;
+            const barWidth = energyCanvas.width - 150;
+            
+            energyCtx.fillStyle = '#333';
+            energyCtx.font = '14px Microsoft YaHei';
+            energyCtx.textAlign = 'left';
+            
+            energyCtx.fillStyle = '#e74c3c';
+            energyCtx.fillRect(100, 10, (Ek / maxEnergy) * barWidth, barHeight);
+            energyCtx.fillStyle = '#333';
+            energyCtx.fillText('动能 E_k', 10, 30);
+            energyCtx.fillText(Ek.toFixed(2) + ' J', 110 + (Ek / maxEnergy) * barWidth + 10, 30);
+            
+            energyCtx.fillStyle = '#3498db';
+            energyCtx.fillRect(100, 50, (Ep / maxEnergy) * barWidth, barHeight);
+            energyCtx.fillStyle = '#333';
+            energyCtx.fillText('势能 E_p', 10, 70);
+            energyCtx.fillText(Ep.toFixed(2) + ' J', 110 + (Ep / maxEnergy) * barWidth + 10, 70);
+        }
+        
+        function simulate() {
+            if (!isRunning) return;
+            
+            const dt = 0.016;
+            const omega0 = Math.sqrt(k1 / mass);
+            const gamma = damping;
+            
+            let driveForce = 0;
+            if (isForcedMode) {
+                driveForce = driveAmp * Math.sin(time * driveFreq * 2 * Math.PI) * k1;
+            }
+            
+            if (!isCoupledMode) {
+                const acceleration1 = -omega0 * omega0 * position1 - 2 * gamma * omega0 * velocity1 + driveForce / mass;
+                velocity1 += acceleration1 * dt;
+                position1 += velocity1 * dt;
+                
+                const currentAmp = Math.abs(position1);
+                if (currentAmp > MAX_AMPLITUDE) {
+                    const scale = MAX_AMPLITUDE / currentAmp;
+                    position1 *= scale;
+                    velocity1 *= scale;
+                }
+            } else {
+                const acceleration1 = -omega0 * omega0 * position1 - 2 * gamma * omega0 * velocity1 - (k2 / mass) * (position1 - position2);
+                const acceleration2 = -omega0 * omega0 * position2 - 2 * gamma * omega0 * velocity2 - (k2 / mass) * (position2 - position1);
+                velocity1 += acceleration1 * dt;
+                velocity2 += acceleration2 * dt;
+                position1 += velocity1 * dt;
+                position2 += velocity2 * dt;
+                
+                const amp1 = Math.abs(position1);
+                const amp2 = Math.abs(position2);
+                if (amp1 > MAX_AMPLITUDE || amp2 > MAX_AMPLITUDE) {
+                    const maxAmp = Math.max(amp1, amp2);
+                    const scale = MAX_AMPLITUDE / maxAmp;
+                    position1 *= scale;
+                    velocity1 *= scale;
+                    position2 *= scale;
+                    velocity2 *= scale;
+                }
+            }
+            
+            time += dt;
+            
+            maxDisplacement = Math.max(Math.abs(position1), Math.abs(position2));
+            
+            waveformData1.push(position1);
+            waveformData2.push(position2);
+            if (waveformData1.length > 500) {
+                waveformData1.shift();
+                waveformData2.shift();
+            }
+            
+            updatePhysicsDisplay();
+            draw();
+            
+            animationId = requestAnimationFrame(simulate);
+        }
+        
+        function startSimulation() {
+            if (!isRunning) {
+                isRunning = true;
+                simulate();
+            }
+        }
+        
+        function stopSimulation() {
+            isRunning = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+        }
+        
+        function resetSimulation() {
+            stopSimulation();
+            position1 = 0;
+            velocity1 = 0;
+            position2 = 0;
+            velocity2 = 0;
+            time = 0;
+            maxDisplacement = 0;
+            waveformData1 = [];
+            waveformData2 = [];
+            document.getElementById('amplitudeInput').value = '';
+            document.getElementById('resultText').textContent = '';
+            updatePhysicsDisplay();
+            draw();
+        }
+        
+        init();
+    </script>
+</body>
+</html>

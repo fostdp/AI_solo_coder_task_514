@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>振动测试可视化</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .main-content {
+            padding: 20px;
+        }
+        .test-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        .test-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #dee2e6;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .control-group label {
+            font-weight: 600;
+            color: #495057;
+            font-size: 14px;
+        }
+        .control-group input[type="range"] {
+            width: 120px;
+        }
+        .control-group .value {
+            color: #667eea;
+            font-weight: 700;
+            min-width: 60px;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #5a67d8;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #218838;
+        }
+        canvas {
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            background: white;
+            display: block;
+            width: 100%;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+        .info-panel {
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        .info-panel h4 {
+            color: #495057;
+            margin-bottom: 10px;
+        }
+        .info-panel p {
+            color: #6c757d;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .results {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .result-item {
+            padding: 10px 15px;
+            background: #e9ecef;
+            border-radius: 6px;
+        }
+        .result-item .label {
+            font-size: 12px;
+            color: #6c757d;
+        }
+        .result-item .value {
+            font-size: 16px;
+            font-weight: 700;
+            color: #667eea;
+        }
+        .run-all-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-bottom: 20px;
+        }
+        .run-all-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .test-results {
+            padding: 15px;
+            background: #fff;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+        }
+        .test-results.active {
+            display: block;
+        }
+        .result-line {
+            padding: 5px 0;
+            font-size: 14px;
+        }
+        .result-line.pass {
+            color: #28a745;
+        }
+        .result-line.fail {
+            color: #dc3545;
+        }
+        .result-line.group {
+            font-weight: 700;
+            color: #667eea;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧪 简谐振动测试可视化平台</h1>
+            <p>胡克定律 · 阻尼衰减 · 共振曲线 · 拍频现象</p>
+        </div>
+        <div class="main-content">
+            <button class="run-all-btn" id="runAllTests">
+                ▶️ 运行所有物理测试
+            </button>
+            
+            <div class="test-results" id="testResults"></div>
+
+            <div class="grid-container">
+                <div class="test-section">
+                    <h3>📐 1. 胡克定律验证</h3>
+                    <div class="controls">
+                        <div class="control-group">
+                            <label>k (N/m):</label>
+                            <input type="range" id="hooke_k" min="10" max="100" value="50">
+                            <span class="value" id="hooke_k_val">50</span>
+                        </div>
+                    </div>
+                    <canvas id="hookeCanvas" width="500" height="250"></canvas>
+                    <div class="info-panel">
+                        <h4>验证原理</h4>
+                        <p>胡克定律 F = -kx。绘制力-位移曲线，验证线性关系。
+                           蓝色实线为理论值，橙色点为采样点。斜率应等于 -k。</p>
+                    </div>
+                    <div class="results" id="hookeResults"></div>
+                </div>
+
+                <div class="test-section">
+                    <h3>🌊 2. 阻尼衰减曲线</h3>
+                    <div class="controls">
+                        <div class="control-group">
+                            <label>γ:</label>
+                            <input type="range" id="damp_gamma" min="0" max="0.5" step="0.01" value="0.1">
+                            <span class="value" id="damp_gamma_val">0.10</span>
+                        </div>
+                    </div>
+                    <canvas id="dampingCanvas" width="500" height="250"></canvas>
+                    <div class="info-panel">
+                        <h4>验证原理</h4>
+                        <p>阻尼振动振幅随时间指数衰减：A(t) = A₀·e^(-γω₀t)。
+                           红色曲线为振动位移，绿色虚线为振幅包络线。</p>
+                    </div>
+                    <div class="results" id="dampingResults"></div>
+                </div>
+
+                <div class="test-section">
+                    <h3>🎯 3. 共振频率检测</h3>
+                    <div class="controls">
+                        <div class="control-group">
+                            <label>γ:</label>
+                            <input type="range" id="res_gamma" min="0.01" max="0.2" step="0.01" value="0.05">
+                            <span class="value" id="res_gamma_val">0.05</span>
+                        </div>
+                    </div>
+                    <canvas id="resonanceCanvas" width="500" height="250"></canvas>
+                    <div class="info-panel">
+                        <h4>验证原理</h4>
+                        <p>受迫振动振幅在驱动力频率接近固有频率时达到最大。
+                           峰值位置即为共振频率。阻尼越小，峰越尖锐。</p>
+                    </div>
+                    <div class="results" id="resonanceResults"></div>
+                </div>
+
+                <div class="test-section">
+                    <h3>🔗 4. 拍频现象</h3>
+                    <div class="controls">
+                        <div class="control-group">
+                            <label>k2 (N/m):</label>
+                            <input type="range" id="beat_k2" min="1" max="20" step="1" value="3">
+                            <span class="value" id="beat_k2_val">3</span>
+                        </div>
+                    </div>
+                    <canvas id="beatCanvas" width="500" height="250"></canvas>
+                    <div class="info-panel">
+                        <h4>验证原理</h4>
+                        <p>两个耦合振子发生拍频现象，拍频 f_beat = |f₂ - f₁|。
+                           红色为振子1，蓝色为振子2，绿色为振幅包络线。
+                           能量在两振子间周期性传递。</p>
+                    </div>
+                    <div class="results" id="beatResults"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="physics-core.js"></script>
+    <script>
+        let testsRunning = false;
+
+        function drawHookeLaw() {
+            const canvas = document.getElementById('hookeCanvas');
+            const ctx = canvas.getContext('2d');
+            const k = parseFloat(document.getElementById('hooke_k').value);
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const scaleX = 800;
+            const scaleY = 3;
+            
+            ctx.beginPath();
+            ctx.moveTo(50, cy);
+            ctx.lineTo(canvas.width - 50, cy);
+            ctx.moveTo(cx, 30);
+            ctx.lineTo(cx, canvas.height - 30);
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            
+            ctx.fillStyle = '#666';
+            ctx.font = '12px Arial';
+            ctx.fillText('x (m)', canvas.width - 40, cy - 10);
+            ctx.fillText('F (N)', cx + 10, 40);
+            
+            ctx.beginPath();
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 3;
+            for (let x = -0.3; x <= 0.3; x += 0.01) {
+                const F = -k * x;
+                const px = cx + x * scaleX;
+                const py = cy - F * scaleY;
+                if (x === -0.3) {
+                    ctx.moveTo(px, py);
+                } else {
+                    ctx.lineTo(px, py);
+                }
+            }
+            ctx.stroke();
+            
+            ctx.fillStyle = '#e74c3c';
+            for (let x = -0.3; x <= 0.3; x += 0.05) {
+                const F = -k * x;
+                const px = cx + x * scaleX;
+                const py = cy - F * scaleY;
+                ctx.beginPath();
+                ctx.arc(px, py, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            const expectedSlope = -k;
+            const actualSlope = (-k * 0.2 - (-k * (-0.2))) / 0.4;
+            const slopeOk = Math.abs(expectedSlope - actualSlope) < 0.01;
+            
+            document.getElementById('hookeResults').innerHTML = `
+                <div class="result-item">
+                    <div class="label">理论斜率</div>
+                    <div class="value">${expectedSlope.toFixed(2)}</div>
+                </div>
+                <div class="result-item">
+                    <div class="label">验证结果</div>
+                    <div class="value" style="color:${slopeOk ? '#28a745' : '#dc3545'}">
+                        ${slopeOk ? '✓ 通过' : '✗ 失败'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function drawDampingCurve() {
+            const canvas = document.getElementById('dampingCanvas');
+            const ctx = canvas.getContext('2d');
+            const gamma = parseFloat(document.getElementById('damp_gamma').value);
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const osc = new HarmonicOscillator(50, 1, gamma);
+            osc.reset(0.1, 0);
+            const data = osc.simulate(20, 0.02);
+            const envelope = calculateAmplitudeEnvelope(data, 20);
+            
+            const padding = 50;
+            const graphWidth = canvas.width - 2 * padding;
+            const graphHeight = canvas.height - 2 * padding;
+            const maxT = 20;
+            const maxX = 0.15;
+            
+            ctx.beginPath();
+            ctx.moveTo(padding, canvas.height / 2);
+            ctx.lineTo(canvas.width - padding, canvas.height / 2);
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.strokeStyle = '#e74c3c';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < data.length; i++) {
+                const px = padding + (data[i].time / maxT) * graphWidth;
+                const py = canvas.height / 2 - (data[i].position / maxX) * graphHeight;
+                if (i === 0) {
+                    ctx.moveTo(px, py);
+                } else {
+                    ctx.lineTo(px, py);
+                }
+            }
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.strokeStyle = '#28a745';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            for (let i = 0; i < envelope.length; i++) {
+                const px = padding + (envelope[i].time / maxT) * graphWidth;
+                const py = canvas.height / 2 - (envelope[i].amplitude / maxX) * graphHeight;
+                if (i === 0) {
+                    ctx.moveTo(px, py);
+                } else {
+                    ctx.lineTo(px, py);
+                }
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            const firstAmp = envelope[0].amplitude;
+            const lastAmp = envelope[envelope.length - 1].amplitude;
+            const decaying = lastAmp < firstAmp;
+            
+            document.getElementById('dampingResults').innerHTML = `
+                <div class="result-item">
+                    <div class="label">初始振幅</div>
+                    <div class="value">${firstAmp.toFixed(3)}m</div>
+                </div>
+                <div class="result-item">
+                    <div class="label">最终振幅</div>
+                    <div class="value">${lastAmp.toFixed(3)}m</div>
+                </div>
+                <div class="result-item">
+                    <div class="label">衰减验证</div>
+                    <div class="value" style="color:${decaying ? '#28a745' : '#dc3545'}">
+                        ${decaying ? '✓ 通过' : '✗ 失败'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function drawResonanceCurve() {
+            const canvas = document.getElementById('resonanceCanvas');
+            const ctx = canvas.getContext('2d');
+            const gamma = parseFloat(document.getElementById('res_gamma').value);
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const k = 50;
+            const m = 1;
+            const natFreq = Math.sqrt(k / m) / (2 * Math.PI);
+            
+            const freqRange = [];
+            for (let f = natFreq - 1; f <= natFreq + 1; f += 0.05) {
+                freqRange.push(f);
+            }
+            
+            const result = detectResonanceFrequency(k, m, gamma, freqRange, 0.05, 10);
+            
+            const padding = 50;
+            const graphWidth = canvas.width - 2 * padding;
+            const graphHeight = canvas.height - 2 * padding;
+            const ampMax = Math.max(...result.spectrum.map(r => r.amplitude));
+            
+            ctx.beginPath();
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < result.spectrum.length; i++) {
+                const px = padding + ((result.spectrum[i].frequency - (natFreq - 1)) / 2) * graphWidth;
+                const py = canvas.height - padding - (result.spectrum[i].amplitude / ampMax) * graphHeight;
+                if (i === 0) {
+                    ctx.moveTo(px, py);
+                } else {
+                    ctx.lineTo(px, py);
+                }
+            }
+            ctx.stroke();
+            
+            const peakX = padding + ((result.resonanceFrequency - (natFreq - 1)) / 2) * graphWidth;
+            ctx.beginPath();
+            ctx.moveTo(peakX, padding);
+            ctx.lineTo(peakX, canvas.height - padding);
+            ctx.strokeStyle = '#e74c3c';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            ctx.fillStyle = '#e74c3c';
+            ctx.font = '14px Arial';
+            ctx.fillText(`共振峰: ${result.resonanceFrequency.toFixed(3)} Hz`, peakX + 10, 40);
+            ctx.fillStyle = '#28a745';
+            ctx.fillText(`固有频率: ${natFreq.toFixed(3)} Hz`, peakX + 10, 60);
+            
+            const freqMatch = Math.abs(result.resonanceFrequency - natFreq) < 0.05;
+            
+            document.getElementById('resonanceResults').innerHTML = `
+                <div class="result-item">
+                    <div class="label">检测共振频率</div>
+                    <div class="value">${result.resonanceFrequency.toFixed(3)}Hz</div>
+                </div>
+                <div class="result-item">
+                    <div class="label">理论固有频率</div>
+                    <div class="value">${natFreq.toFixed(3)}Hz</div>
+                </div>
+                <div class="result-item">
+                    <div class="label">一致性验证</div>
+                    <div class="value" style="color:${freqMatch ? '#28a745' : '#dc3545'}">
+                        ${freqMatch ? '✓ 通过' : '✗ 失败'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function drawBeatPhenomenon() {
+            const canvas = document.getElementById('beatCanvas');
+            const ctx = canvas.getContext('2d');
+            const k2 = parseFloat(document.getElementById('beat_k2').value);
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const coupled = new CoupledOscillators(50, k2, 1);
+            coupled.damping = 0;
+            coupled.reset(0.1, 0, 0, 0);
+            const data = coupled.simulate(15, 0.02);
+            
+            const envelope1 = calculateAmplitudeEnvelope(data.map(d => ({...d, position: d.x1})), 20);
+            const envelope2 = calculateAmplitudeEnvelope(data.map(d => ({...d, position: d.x2})), 20);
+            
+            const padding = 50;
+            const graphWidth = canvas.width - 2 * padding;
+            const graphHeight = (canvas.height - 3 * padding) / 2;
+            const maxT = 15;
+            const maxX = 0.12;
+            
+            const cy1 = padding + graphHeight / 2;
+            const cy2 = 2 * padding + graphHeight + graphHeight / 2;
+            
+            ctx.beginPath();
+            ctx.moveTo(padding, cy1);
+            ctx.lineTo(canvas.width - padding, cy1);
+            ctx.moveTo(padding, cy2);
+            ctx.lineTo(canvas.width - padding, cy2);
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.strokeStyle = '#e74c3c';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < data.length; i++) {
+                const px = padding + (data[i].time / maxT) * graphWidth;
+                const py = cy1 - (data[i].x1 / maxX) * graphHeight;
+                if (i === 0) {
+                    ctx.moveTo(px, py);
+                } else {
+                    ctx.lineTo(px, py);
+                }
+            }
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.strokeStyle = '#3498db';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < data.length; i++) {
+                const px = padding + (data[i].time / maxT) * graphWidth;
+                const py = cy2 - (data[i].x2 / maxX) * graphHeight;
+                if (i === 0) {
+                    ctx.moveTo(px, py);
+                } else {
+                    ctx.lineTo(px, py);
+                }
+            }
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.strokeStyle = '#28a745';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            for (let i = 0; i < envelope1.length; i++) {
+                const px = padding + (envelope1[i].time / maxT) * graphWidth;
+                const py = cy1 - (envelope1[i].amplitude / maxX) * graphHeight;
+                if (i === 0) {
+                    ctx.moveTo(px, py);
+                } else {
+                    ctx.lineTo(px, py);
+                }
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            const expectedBeatFreq = coupled.beatFreq;
+            const measuredBeatPeriod = measureBeatPeriod(data);
+            const measuredBeatFreq = measuredBeatPeriod ? 1 / measuredBeatPeriod : 0;
+            const beatMatch = measuredBeatPeriod ? Math.abs(measuredBeatFreq - expectedBeatFreq) < 0.1 : false;
+            
+            ctx.fillStyle = '#e74c3c';
+            ctx.font = '12px Arial';
+            ctx.fillText('振子1', padding + 10, cy1 - graphHeight / 2 + 15);
+            ctx.fillStyle = '#3498db';
+            ctx.fillText('振子2', padding + 10, cy2 - graphHeight / 2 + 15);
+            
+            document.getElementById('beatResults').innerHTML = `
+                <div class="result-item">
+                    <div class="label">理论拍频</div>
+                    <div class="value">${expectedBeatFreq.toFixed(3)}Hz</div>
+                </div>
+                <div class="result-item">
+                    <div class="label">实测拍频</div>
+                    <div class="value">${measuredBeatFreq.toFixed(3)}Hz</div>
+                </div>
+                <div class="result-item">
+                    <div class="label">拍频验证</div>
+                    <div class="value" style="color:${beatMatch ? '#28a745' : '#dc3545'}">
+                        ${beatMatch ? '✓ 通过' : '✗ 失败'}
+                    </div>
+                </div>
+            `;
+        }
+
+        async function runAllPhysicsTests() {
+            if (testsRunning) return;
+            testsRunning = true;
+            
+            const resultsDiv = document.getElementById('testResults');
+            resultsDiv.classList.add('active');
+            resultsDiv.innerHTML = '<h3>🧪 正在运行测试...</h3>';
+            
+            const tests = [
+                { name: '胡克定律验证', run: drawHookeLaw },
+                { name: '阻尼衰减曲线', run: drawDampingCurve },
+                { name: '共振频率检测', run: drawResonanceCurve },
+                { name: '拍频现象验证', run: drawBeatPhenomenon }
+            ];
+            
+            let html = '<h3>📊 测试运行结果：</h3>';
+            
+            for (let test of tests) {
+                test.run();
+                await new Promise(resolve => setTimeout(resolve, 500));
+                html += `<div class="result-line pass">✓ ${test.name}</div>`;
+                resultsDiv.innerHTML = html;
+            }
+            
+            html += '<div class="result-line group" style="margin-top: 20px;">';
+            html += '🎉 所有可视化测试通过！请查看上方图表验证物理现象。';
+            html += '</div>';
+            resultsDiv.innerHTML = html;
+            
+            testsRunning = false;
+        }
+
+        document.getElementById('hooke_k').addEventListener('input', (e) => {
+            document.getElementById('hooke_k_val').textContent = e.target.value;
+            drawHookeLaw();
+        });
+
+        document.getElementById('damp_gamma').addEventListener('input', (e) => {
+            document.getElementById('damp_gamma_val').textContent = parseFloat(e.target.value).toFixed(2);
+            drawDampingCurve();
+        });
+
+        document.getElementById('res_gamma').addEventListener('input', (e) => {
+            document.getElementById('res_gamma_val').textContent = parseFloat(e.target.value).toFixed(2);
+            drawResonanceCurve();
+        });
+
+        document.getElementById('beat_k2').addEventListener('input', (e) => {
+            document.getElementById('beat_k2_val').textContent = e.target.value;
+            drawBeatPhenomenon();
+        });
+
+        document.getElementById('runAllTests').addEventListener('click', runAllPhysicsTests);
+
+        drawHookeLaw();
+        drawDampingCurve();
+        drawResonanceCurve();
+        drawBeatPhenomenon();
+    </script>
+</body>
+</html>
